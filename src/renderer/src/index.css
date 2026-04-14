@@ -1,0 +1,582 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── CSS Custom Properties ─────────────────────────────────────────────────── */
+@layer base {
+
+  /* ── DARK theme (default) ── */
+  :root,
+  :root.dark {
+    --bg-primary:     #0c0a09;
+    --bg-secondary:   #1c1917;
+    --bg-tertiary:    #292524;
+    --bg-card:        #292524;
+    --bg-card-hover:  #312e2b;
+    --bg-input:       #292524;
+
+    --border-subtle:  #44403c;
+    --border-medium:  #57534e;
+    --border-strong:  #78716c;
+
+    --text-primary:   #f5f5f4;
+    --text-secondary: #a8a29e;
+    --text-muted:     #78716c;
+    --text-faint:     #57534e;
+
+    --accent:         #c97d3a;
+    --accent-hover:   #b8652a;
+    --accent-subtle:  rgba(201,125,58,0.12);
+    --accent-text:    #e0b882;
+
+    --danger:         #ef4444;
+    --success:        #10b981;
+
+    --shadow-sm:  0 1px 3px  rgba(0,0,0,0.40);
+    --shadow-md:  0 4px 16px rgba(0,0,0,0.50);
+    --shadow-lg:  0 8px 32px rgba(0,0,0,0.60);
+
+    color-scheme: dark;
+  }
+
+  /* ── LIGHT theme ── */
+  :root.light {
+    --bg-primary:     #faf9f7;
+    --bg-secondary:   #f2efe9;
+    --bg-tertiary:    #e8e2d9;
+    --bg-card:        #ffffff;
+    --bg-card-hover:  #f7f4ef;
+    --bg-input:       #ffffff;
+
+    --border-subtle:  #d9d3c9;
+    --border-medium:  #c4bdb2;
+    --border-strong:  #a89f94;
+
+    --text-primary:   #1c1917;
+    --text-secondary: #57534e;
+    --text-muted:     #78716c;
+    --text-faint:     #a8a29e;
+
+    --accent:         #c97d3a;
+    --accent-hover:   #b8652a;
+    --accent-subtle:  rgba(201,125,58,0.08);
+    --accent-text:    #7d3e1e;
+
+    --danger:         #dc2626;
+    --success:        #059669;
+
+    --shadow-sm:  0 1px 3px  rgba(0,0,0,0.07);
+    --shadow-md:  0 4px 16px rgba(0,0,0,0.09);
+    --shadow-lg:  0 8px 32px rgba(0,0,0,0.12);
+
+    color-scheme: light;
+  }
+
+  /* ── Base reset ── */
+  * { box-sizing: border-box; }
+
+  html {
+    height: 100%;
+    background-color: var(--bg-primary);
+  }
+
+  body {
+    height:           100%;
+    background-color: var(--bg-primary);
+    color:            var(--text-primary);
+    font-family:      'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 0.25s ease,
+      color            0.15s ease;
+    user-select: none;
+    margin:  0;
+    padding: 0;
+  }
+
+  #root {
+    height:          100%;
+    display:         flex;
+    flex-direction:  column;
+    background-color: var(--bg-primary);
+  }
+
+  input, textarea, select, [contenteditable] {
+    user-select: text;
+    /* Select eredita i colori del tema */
+    background-color: var(--bg-input);
+    color:            var(--text-primary);
+  }
+
+  /* Select option background fix (Chrome/Edge) */
+  option {
+    background-color: var(--bg-input);
+    color:            var(--text-primary);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar       { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg-tertiary); }
+  ::-webkit-scrollbar-thumb {
+    background:    var(--border-subtle);
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-medium); }
+
+  .scrollbar-hide                     { scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar  { display: none; }
+
+  .custom-scrollbar::-webkit-scrollbar       { width: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background:    var(--border-subtle);
+    border-radius: 99px;
+  }
+}
+
+/* ─── Component classes ──────────────────────────────────────────────────────── */
+@layer components {
+
+  /* ── Page wrapper — obbligatorio su ogni pagina root ── */
+  .page-root {
+    background-color: var(--bg-primary);
+    color:            var(--text-primary);
+    min-height:       100%;
+    transition:
+      background-color 0.25s ease,
+      color            0.15s ease;
+  }
+
+  /* ── Card superficie principale ── */
+  .cb-card {
+    background-color: var(--bg-card);
+    border:           1px solid var(--border-subtle);
+    border-radius:    1rem;
+    box-shadow:       var(--shadow-sm);
+    transition:
+      background-color 0.2s ease,
+      border-color     0.2s ease,
+      box-shadow       0.2s ease;
+  }
+  .cb-card:hover {
+    border-color: var(--border-medium);
+    box-shadow:   var(--shadow-md);
+  }
+  /* Variante con hover arancio */
+  .cb-card-accent:hover {
+    border-color: var(--accent);
+    box-shadow:   0 4px 16px rgba(201,125,58,0.15);
+  }
+
+  /* ── Pannello interno (bg-tertiary) ── */
+  .cb-panel {
+    background-color: var(--bg-tertiary);
+    border:           1px solid var(--border-subtle);
+    border-radius:    0.75rem;
+    padding:          1rem;
+  }
+
+  /* ── Input base ── */
+  .cb-input {
+    background-color: var(--bg-input);
+    border:           1px solid var(--border-subtle);
+    color:            var(--text-primary);
+    border-radius:    0.75rem;
+    padding:          0.5rem 0.75rem;
+    font-size:        0.875rem;
+    width:            100%;
+    transition:       border-color 0.15s, box-shadow 0.15s;
+    outline:          none;
+  }
+  .cb-input::placeholder { color: var(--text-faint); }
+  .cb-input:hover        { border-color: var(--border-medium); }
+  .cb-input:focus {
+    border-color: var(--accent);
+    box-shadow:   0 0 0 3px var(--accent-subtle);
+  }
+
+  /* ── Select base (stessa struttura di cb-input) ── */
+  .cb-select {
+    background-color: var(--bg-input);
+    border:           1px solid var(--border-subtle);
+    color:            var(--text-primary);
+    border-radius:    0.5rem;
+    padding:          0.375rem 0.5rem;
+    font-size:        0.875rem;
+    width:            100%;
+    outline:          none;
+    cursor:           pointer;
+    transition:       border-color 0.15s;
+    /* Rimuovi la freccia nativa su Webkit se vuoi */
+    appearance:       auto;
+  }
+  .cb-select:focus { border-color: var(--accent); }
+
+  /* ── Stat card ── */
+  .cb-stat {
+    background-color: var(--bg-card);
+    border:           1px solid var(--border-subtle);
+    border-radius:    1rem;
+    padding:          1rem;
+    transition:       border-color 0.2s, background-color 0.2s;
+  }
+  .cb-stat:hover { border-color: var(--border-medium); }
+
+  /* ── Badge ── */
+  .cb-badge {
+    display:          inline-flex;
+    align-items:      center;
+    font-size:        0.7rem;
+    font-weight:      600;
+    padding:          0.2rem 0.6rem;
+    border-radius:    0.5rem;
+    background-color: var(--bg-tertiary);
+    color:            var(--text-secondary);
+    border:           1px solid var(--border-subtle);
+  }
+  .cb-badge-accent {
+    background-color: var(--accent-subtle);
+    color:            var(--accent-text);
+    border-color:     rgba(201,125,58,0.25);
+  }
+  .cb-badge-success {
+    background-color: rgba(16,185,129,0.1);
+    color:            var(--success);
+    border-color:     rgba(16,185,129,0.25);
+  }
+  .cb-badge-danger {
+    background-color: rgba(239,68,68,0.1);
+    color:            var(--danger);
+    border-color:     rgba(239,68,68,0.25);
+  }
+
+  /* ── Label sezione ── */
+  .cb-label {
+    font-size:      0.7rem;
+    font-weight:    600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color:          var(--text-muted);
+  }
+
+  /* ── Sidebar ── */
+  .cb-sidebar {
+    background-color: var(--bg-secondary);
+    border-right:     1px solid var(--border-subtle);
+    transition:       background-color 0.25s ease;
+  }
+
+  /* ── Nav item sidebar ── */
+  .cb-nav-item {
+    display:         flex;
+    align-items:     center;
+    gap:             0.75rem;
+    padding:         0.625rem 0.75rem;
+    border-radius:   0.75rem;
+    font-size:       0.875rem;
+    font-weight:     500;
+    color:           var(--text-secondary);
+    border:          1px solid transparent;
+    transition:      all 0.15s ease;
+    cursor:          pointer;
+    width:           100%;
+    text-align:      left;
+    text-decoration: none;
+    background:      transparent;
+  }
+  .cb-nav-item:hover {
+    background-color: var(--bg-tertiary);
+    color:            var(--text-primary);
+  }
+  .cb-nav-item.active,
+  .cb-nav-item[data-active="true"] {
+    background-color: var(--accent-subtle);
+    color:            var(--accent);
+    border-color:     rgba(201,125,58,0.25);
+  }
+  .cb-nav-item.active svg,
+  .cb-nav-item[data-active="true"] svg {
+    color: var(--accent);
+  }
+
+  /* ── Ghost button ── */
+  .cb-btn-ghost {
+    display:       inline-flex;
+    align-items:   center;
+    gap:           0.375rem;
+    border:        1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    padding:       0.5rem 0.75rem;
+    font-size:     0.875rem;
+    color:         var(--text-secondary);
+    background:    transparent;
+    cursor:        pointer;
+    transition:    border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+  .cb-btn-ghost:hover {
+    border-color:     var(--border-strong);
+    color:            var(--text-primary);
+    background-color: var(--bg-tertiary);
+  }
+
+  /* ── Divider ── */
+  .cb-divider { border-top: 1px solid var(--border-subtle); }
+
+  /* ── Filter panel ── */
+  .cb-filter-panel {
+    background-color: var(--bg-secondary);
+    border:           1px solid var(--border-subtle);
+    border-radius:    0.75rem;
+    padding:          1rem;
+  }
+
+  /* ── Theme transition — applica su wrapper radice ── */
+  .theme-transition,
+  .theme-transition * {
+    transition:
+      background-color 0.25s ease,
+      border-color     0.2s  ease,
+      color            0.15s ease,
+      box-shadow       0.2s  ease !important;
+  }
+
+  /* ── Skeleton loader ── */
+  .cb-skeleton {
+    background-color: var(--bg-secondary);
+    border-radius:    0.75rem;
+    animation:        pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.5; }
+  }
+
+  /* ── Work card grid item ── */
+  .cb-work-card {
+    background-color: var(--bg-card);
+    border:           1px solid var(--border-subtle);
+    border-radius:    1rem;
+    overflow:         hidden;
+    cursor:           pointer;
+    transition:
+      border-color  0.25s ease,
+      box-shadow    0.25s ease,
+      transform     0.2s  ease;
+  }
+  .cb-work-card:hover {
+    border-color: var(--accent);
+    box-shadow:   var(--shadow-md);
+    transform:    translateY(-1px);
+  }
+
+  /* ── Work list row ── */
+  .cb-list-row {
+    display:          flex;
+    align-items:      center;
+    gap:              1rem;
+    background-color: var(--bg-card);
+    border:           1px solid var(--border-subtle);
+    border-radius:    0.75rem;
+    padding:          0.75rem 1rem;
+    cursor:           pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color     0.15s ease,
+      box-shadow       0.15s ease;
+  }
+  .cb-list-row:hover {
+    background-color: var(--bg-card-hover);
+    border-color:     var(--border-medium);
+    box-shadow:       var(--shadow-sm);
+  }
+
+  /* ── Accordion section ── */
+  .cb-accordion {
+    border:        1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    overflow:      hidden;
+  }
+  .cb-accordion-header {
+    display:          flex;
+    align-items:      center;
+    justify-content:  space-between;
+    padding:          0.75rem 1rem;
+    background-color: var(--bg-tertiary);
+    cursor:           pointer;
+    transition:       background-color 0.15s;
+  }
+  .cb-accordion-header:hover {
+    background-color: var(--bg-card-hover);
+  }
+  .cb-accordion-body {
+    background-color: var(--bg-card);
+    padding:          1rem;
+  }
+
+  /* ── Modal overlay ── */
+  .cb-modal-overlay {
+    position:         fixed;
+    inset:            0;
+    background-color: rgba(0,0,0,0.65);
+    backdrop-filter:  blur(4px);
+    z-index:          50;
+    display:          flex;
+    align-items:      center;
+    justify-content:  center;
+    padding:          1rem;
+  }
+  .cb-modal-box {
+    background-color: var(--bg-secondary);
+    border:           1px solid var(--border-subtle);
+    border-radius:    1rem;
+    box-shadow:       var(--shadow-lg);
+    width:            100%;
+    display:          flex;
+    flex-direction:   column;
+    max-height:       90vh;
+  }
+  .cb-modal-header {
+    display:          flex;
+    align-items:      center;
+    justify-content:  space-between;
+    padding:          1rem 1.5rem;
+    border-bottom:    1px solid var(--border-subtle);
+  }
+  .cb-modal-body {
+    flex:             1;
+    overflow-y:       auto;
+    padding:          1.5rem;
+  }
+  .cb-modal-footer {
+    padding:       1rem 1.5rem;
+    border-top:    1px solid var(--border-subtle);
+    display:       flex;
+    gap:           0.75rem;
+    justify-content: flex-end;
+  }
+
+  /* ── Tag chip ── */
+  .cb-tag {
+    display:          inline-flex;
+    align-items:      center;
+    gap:              0.25rem;
+    background-color: var(--accent-subtle);
+    color:            var(--accent-text);
+    border:           1px solid rgba(201,125,58,0.2);
+    border-radius:    0.5rem;
+    font-size:        0.75rem;
+    padding:          0.2rem 0.5rem;
+  }
+
+  /* ── Theme pills (Settings > Appearance) ── */
+  .cb-theme-pill {
+    display:        flex;
+    flex-direction: column;
+    align-items:    center;
+    gap:            0.5rem;
+    padding:        1rem 0.75rem;
+    border-radius:  0.75rem;
+    border:         2px solid var(--border-subtle);
+    font-size:      0.875rem;
+    font-weight:    500;
+    color:          var(--text-secondary);
+    background:     transparent;
+    cursor:         pointer;
+    transition:     all 0.2s ease;
+  }
+  .cb-theme-pill:hover {
+    border-color: var(--border-medium);
+    color:        var(--text-primary);
+  }
+  .cb-theme-pill.active {
+    border-color:     var(--accent);
+    background-color: var(--accent-subtle);
+    color:            var(--accent-text);
+  }
+  .cb-theme-pill.active .cb-theme-pill-badge {
+    display: block;
+  }
+  .cb-theme-pill-badge {
+    display:     none;
+    font-size:   0.625rem;
+    color:       var(--accent);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  /* ── Catalog cover preview ── */
+  .cb-catalog-cover {
+    border-radius: 0.75rem;
+    overflow:      hidden;
+    box-shadow:    var(--shadow-lg);
+  }
+}
+
+/* ─── Utilities ──────────────────────────────────────────────────────────────── */
+@layer utilities {
+  .line-clamp-1 { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; }
+  .line-clamp-2 { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+  .line-clamp-3 { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; }
+
+  .text-accent   { color: var(--accent); }
+  .text-primary  { color: var(--text-primary); }
+  .text-secondary{ color: var(--text-secondary); }
+  .text-muted    { color: var(--text-muted); }
+  .bg-surface    { background-color: var(--bg-primary); }
+  .bg-card       { background-color: var(--bg-card); }
+  .border-subtle { border-color: var(--border-subtle); }
+}
+
+/* ─── Select native fix — testo sempre leggibile ────────────────────────────
+   Le <option> native ignorano quasi tutto il CSS eccetto background/color.
+   Questo blocco copre tutti i select dell'app, compresi quelli inline
+   nelle pagine Archive, CatalogBuilder, Settings.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Select base */
+select {
+  color:            var(--text-primary);
+  background-color: var(--bg-input);
+  -webkit-text-fill-color: var(--text-primary);
+}
+
+/* Option: forza colori scuri hardcoded per compatibilità OS */
+select option {
+  background-color: #1c1917 !important;  /* stone-900 */
+  color:            #f5f5f4 !important;  /* stone-100 */
+}
+
+/* Option selezionata */
+select option:checked,
+select option:focus {
+  background-color: #c97d3a !important;  /* craft-500 */
+  color:            #ffffff !important;
+}
+
+/* Placeholder vuoto */
+select option[value=""] {
+  color: #78716c !important;             /* stone-500 */
+}
+
+/* Select nei form inline (Archive, CatalogBuilder) */
+.page-select {
+  background-color: var(--bg-tertiary);
+  border:           1px solid var(--border-subtle);
+  color:            var(--text-primary);
+  border-radius:    0.5rem;
+  padding:          0.375rem 0.75rem;
+  font-size:        0.875rem;
+  cursor:           pointer;
+  appearance:       none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%2378716c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-repeat:   no-repeat;
+  background-position: right 0.6rem center;
+  padding-right:       2rem;
+}
+
+.page-select:focus {
+  outline:      none;
+  border-color: var(--accent);
+  box-shadow:   0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+}

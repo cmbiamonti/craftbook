@@ -1,0 +1,170 @@
+name: Build CraftBook
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'          # Trigger su tag tipo v1.0.0
+  workflow_dispatch:       # Trigger manuale dalla UI GitHub
+    inputs:
+      platform:
+        description: 'Platform to build'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - mac
+          - windows
+
+jobs:
+
+  # ── Build macOS .dmg ─────────────────────────────────────────────
+  build-mac:
+    name: Build macOS DMG
+    runs-on: macos-latest
+    if: >
+      github.event_name == 'push' ||
+      github.event.inputs.platform == 'mac' ||
+      github.event.inputs.platform == 'all'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate .icns icon from PNG
+        run: |
+          mkdir -p assets
+          # Se non hai già icon.icns, lo genera da icon.png
+          if [ ! -f assets/icon.icns ]; then
+            mkdir -p /tmp/craftbook.iconset
+            sips -z 16 16     assets/icon.png --out /tmp/craftbook.iconset/icon_16x16.png
+            sips -z 32 32     assets/icon.png --out /tmp/craftbook.iconset/icon_16x16@2x.png
+            sips -z 32 32     assets/icon.png --out /tmp/craftbook.iconset/icon_32x32.png
+            sips -z 64 64     assets/icon.png --out /tmp/craftbook.iconset/icon_32x32@2x.png
+            sips -z 128 128   assets/icon.png --out /tmp/craftbook.iconset/icon_128x128.png
+            sips -z 256 256   assets/icon.png --out /tmp/craftbook.iconset/icon_128x128@2x.png
+            sips -z 256 256   assets/icon.png --out /tmp/craftbook.iconset/icon_256x256.png
+            sips -z 512 512   assets/icon.png --out /tmp/craftbook.iconset/icon_256x256@2x.png
+            sips -z 512 512   assets/icon.png --out /tmp/craftbook.iconset/icon_512x512.png
+            cp assets/icon.png /tmp/craftbook.iconset/icon_512x512@2x.png
+            iconutil -c icns /tmp/craftbook.iconset -o assets/icon.icns
+            echo "Generated icon.icns"
+          fi
+
+      - name: Rebuild native modules for Electron (macOS)
+        run: |
+          npx electron-rebuild -f -w better-sqlite3
+
+      - name: Build Vite renderer
+        run: npx vite build --config vite.config.ts
+
+      - name: Compile Electron main process
+        run: npx tsc -p tsconfig.electron.json
+
+      - name: Build Electron DMG
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false   # No code signing (unsigned)
+          # Per firma con certificato Apple (opzionale):
+          # CSC_LINK: ${{ secrets.MAC_CERTIFICATE }}
+          # CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+        run: npx electron-builder --mac --x64 --arm64
+
+      - name: Upload DMG artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CraftBook-macOS
+          path: release/*.dmg
+          retention-days: 30
+
+  # ── Build Windows .exe ───────────────────────────────────────────
+  build-windows:
+    name: Build Windows EXE
+    runs-on: windows-latest
+    if: >
+      github.event_name == 'push' ||
+      github.event.inputs.platform == 'windows' ||
+      github.event.inputs.platform == 'all'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rebuild native modules for Electron (Windows)
+        run: npx electron-rebuild -f -w better-sqlite3
+
+      - name: Build Vite renderer
+        run: npx vite build --config vite.config.ts
+
+      - name: Compile Electron main process
+        run: npx tsc -p tsconfig.electron.json
+
+      - name: Build Electron Windows installer
+        run: npx electron-builder --win --x64
+
+      - name: Upload EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CraftBook-Windows
+          path: release/*.exe
+          retention-days: 30
+
+  # ── Create GitHub Release ────────────────────────────────────────
+  release:
+    name: Create GitHub Release
+    needs: [build-mac, build-windows]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: CraftBook-macOS
+          path: release/mac
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: CraftBook-Windows
+          path: release/win
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            release/mac/*.dmg
+            release/win/*.exe
+          name: "CraftBook ${{ github.ref_name }}"
+          body: |
+            ## CraftBook ${{ github.ref_name }}
+
+            ### Download
+            - **macOS (Intel)**: `CraftBook-*-x64.dmg`
+            - **macOS (Apple Silicon)**: `CraftBook-*-arm64.dmg`
+            - **Windows**: `CraftBook-Setup-*.exe`
+
+            ### Installazione macOS
+            > ⚠️ App non firmata: vai in **Impostazioni → Privacy e Sicurezza**
+            > e clicca "Apri comunque" dopo il primo tentativo.
+          draft: false
+          prerelease: false

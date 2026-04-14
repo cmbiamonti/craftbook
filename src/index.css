@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── CSS Custom Properties ─────────────────────────────────────────────────── */
+@layer base {
+
+  /* ── DARK theme (default) ── */
+  :root {
+    --bg-primary:    #0c0a09;   /* stone-950 */
+    --bg-secondary:  #1c1917;   /* stone-900 */
+    --bg-tertiary:   #292524;   /* stone-800 */
+    --bg-card:       #292524cc; /* stone-800/80 */
+    --bg-input:      #292524;   /* stone-800 */
+
+    --border-subtle: #44403c;   /* stone-700 */
+    --border-medium: #57534e;   /* stone-600 */
+    --border-strong: #78716c;   /* stone-500 */
+
+    --text-primary:  #f5f5f4;   /* stone-100 */
+    --text-secondary:#a8a29e;   /* stone-400 */
+    --text-muted:    #78716c;   /* stone-500 */
+    --text-faint:    #57534e;   /* stone-600 */
+
+    --accent:        #c97d3a;   /* craft-500 */
+    --accent-hover:  #b8652a;   /* craft-600 */
+    --accent-subtle: #3b1a0acc; /* craft-950/80 */
+    --accent-text:   #e0b882;   /* craft-300 */
+
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+
+    color-scheme: dark;
+  }
+
+  /* ── LIGHT theme ── */
+  .light {
+    --bg-primary:    #faf9f7;   /* warm white */
+    --bg-secondary:  #f5f3f0;   /* warm gray 50 */
+    --bg-tertiary:   #ede9e3;   /* warm gray 100 */
+    --bg-card:       #ffffff;
+    --bg-input:      #ffffff;
+
+    --border-subtle: #d6d0c8;
+    --border-medium: #bfb8ae;
+    --border-strong: #a09890;
+
+    --text-primary:  #1c1917;   /* stone-900 */
+    --text-secondary:#57534e;   /* stone-600 */
+    --text-muted:    #78716c;   /* stone-500 */
+    --text-faint:    #a8a29e;   /* stone-400 */
+
+    --accent:        #c97d3a;   /* craft-500 — stesso */
+    --accent-hover:  #b8652a;
+    --accent-subtle: #fdf8f3;   /* craft-50 */
+    --accent-text:   #7d3e1e;   /* craft-800 */
+
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.14);
+
+    color-scheme: light;
+  }
+
+  /* ── Base styles ── */
+  * { box-sizing: border-box; }
+
+  body {
+    background-color: var(--bg-primary);
+    color:            var(--text-primary);
+    font-family:      'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.15s ease;
+    user-select: none;
+  }
+
+  input, textarea, [contenteditable] {
+    user-select: text;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar       { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg-tertiary); }
+  ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-medium); }
+
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+  .custom-scrollbar::-webkit-scrollbar       { width: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 99px; }
+}
+
+/* ─── Semantic utility classes ───────────────────────────────────────────────── */
+@layer components {
+
+  /* Surfaces */
+  .surface-primary   { background-color: var(--bg-primary); }
+  .surface-secondary { background-color: var(--bg-secondary); }
+  .surface-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+  }
+
+  /* Text */
+  .text-base-primary   { color: var(--text-primary); }
+  .text-base-secondary { color: var(--text-secondary); }
+  .text-base-muted     { color: var(--text-muted); }
+
+  /* Inputs */
+  .input-base {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    border-radius: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+  .input-base::placeholder { color: var(--text-faint); }
+  .input-base:hover  { border-color: var(--border-medium); }
+  .input-base:focus  {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  /* Cards */
+  .craft-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .craft-card:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Sidebar */
+  .sidebar-bg    { background-color: var(--bg-secondary); border-right: 1px solid var(--border-subtle); }
+  .sidebar-item  { color: var(--text-secondary); border-radius: 0.75rem; transition: all 0.15s; }
+  .sidebar-item:hover { background-color: var(--bg-tertiary); color: var(--text-primary); }
+  .sidebar-item.active {
+    background-color: var(--accent-subtle);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* Divider */
+  .craft-divider { border-top: 1px solid var(--border-subtle); }
+
+  /* Theme transition */
+  .theme-transition * {
+    transition:
+      background-color 0.25s ease,
+      border-color     0.2s  ease,
+      color            0.15s ease,
+      box-shadow       0.2s  ease !important;
+  }
+}
+
+@layer utilities {
+  .line-clamp-1 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+  .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .line-clamp-3 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+}
