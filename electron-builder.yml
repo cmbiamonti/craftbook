@@ -10,6 +10,9 @@ files:
   - dist/**/*
   - dist-electron/**/*
   - "!node_modules/**/*"
+  - "!src/**/*"
+  - "!.github/**/*"
+  - "!*.md"
 
 # ── macOS ──────────────────────────────────────────────────────────
 mac:
@@ -21,10 +24,11 @@ mac:
   icon: assets/icon.icns
   category: public.app-category.productivity
   darkModeSupport: true
-  hardenedRuntime: true
+  hardenedRuntime: false        # ← false se non hai certificato Apple Developer
   gatekeeperAssess: false
-  entitlements: build/entitlements.mac.plist
-  entitlementsInherit: build/entitlements.mac.plist
+  # entitlements e entitlementsInherit solo se firmi con certificato:
+  # entitlements: build/entitlements.mac.plist
+  # entitlementsInherit: build/entitlements.mac.plist
 
 dmg:
   title: "CraftBook ${version}"
@@ -39,7 +43,7 @@ dmg:
   window:
     width: 540
     height: 380
-  background: assets/dmg-background.png
+  # background: assets/dmg-background.png   # ← rimuovi se non hai il file
 
 # ── Windows ────────────────────────────────────────────────────────
 win:
@@ -58,6 +62,8 @@ nsis:
   shortcutName: CraftBook
   installerIcon: assets/icon.ico
   uninstallerIcon: assets/icon.ico
+  # Licenza opzionale:
+  # license: build/license.txt
 
 # ── Linux ──────────────────────────────────────────────────────────
 linux:
@@ -75,8 +81,8 @@ extraResources:
     filter:
       - "*.node"
 
-# ── Publish (opzionale - per auto-update) ─────────────────────────
+# ── Publish ────────────────────────────────────────────────────────
 publish:
   provider: github
-  owner: YOUR_GITHUB_USERNAME
+  owner: YOUR_GITHUB_USERNAME   # ← sostituisci con il tuo username
   repo: craftbook

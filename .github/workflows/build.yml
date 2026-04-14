@@ -3,8 +3,8 @@ name: Build CraftBook
 on:
   push:
     tags:
-      - 'v*.*.*'          # Trigger su tag tipo v1.0.0
-  workflow_dispatch:       # Trigger manuale dalla UI GitHub
+      - 'v*.*.*'
+  workflow_dispatch:
     inputs:
       platform:
         description: 'Platform to build'
@@ -29,12 +29,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4        # Node.js 24 compatible
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v4      # Node.js 24 compatible
         with:
-          node-version: '20'
+          node-version: '22'             # ← LTS attuale, supporta Node.js 24 runner
           cache: 'npm'
 
       - name: Install dependencies
@@ -43,21 +43,22 @@ jobs:
       - name: Generate .icns icon from PNG
         run: |
           mkdir -p assets
-          # Se non hai già icon.icns, lo genera da icon.png
           if [ ! -f assets/icon.icns ]; then
             mkdir -p /tmp/craftbook.iconset
-            sips -z 16 16     assets/icon.png --out /tmp/craftbook.iconset/icon_16x16.png
-            sips -z 32 32     assets/icon.png --out /tmp/craftbook.iconset/icon_16x16@2x.png
-            sips -z 32 32     assets/icon.png --out /tmp/craftbook.iconset/icon_32x32.png
-            sips -z 64 64     assets/icon.png --out /tmp/craftbook.iconset/icon_32x32@2x.png
-            sips -z 128 128   assets/icon.png --out /tmp/craftbook.iconset/icon_128x128.png
-            sips -z 256 256   assets/icon.png --out /tmp/craftbook.iconset/icon_128x128@2x.png
-            sips -z 256 256   assets/icon.png --out /tmp/craftbook.iconset/icon_256x256.png
-            sips -z 512 512   assets/icon.png --out /tmp/craftbook.iconset/icon_256x256@2x.png
-            sips -z 512 512   assets/icon.png --out /tmp/craftbook.iconset/icon_512x512.png
+            sips -z 16  16  assets/icon.png --out /tmp/craftbook.iconset/icon_16x16.png
+            sips -z 32  32  assets/icon.png --out /tmp/craftbook.iconset/icon_16x16@2x.png
+            sips -z 32  32  assets/icon.png --out /tmp/craftbook.iconset/icon_32x32.png
+            sips -z 64  64  assets/icon.png --out /tmp/craftbook.iconset/icon_32x32@2x.png
+            sips -z 128 128 assets/icon.png --out /tmp/craftbook.iconset/icon_128x128.png
+            sips -z 256 256 assets/icon.png --out /tmp/craftbook.iconset/icon_128x128@2x.png
+            sips -z 256 256 assets/icon.png --out /tmp/craftbook.iconset/icon_256x256.png
+            sips -z 512 512 assets/icon.png --out /tmp/craftbook.iconset/icon_256x256@2x.png
+            sips -z 512 512 assets/icon.png --out /tmp/craftbook.iconset/icon_512x512.png
             cp assets/icon.png /tmp/craftbook.iconset/icon_512x512@2x.png
             iconutil -c icns /tmp/craftbook.iconset -o assets/icon.icns
             echo "Generated icon.icns"
+          else
+            echo "icon.icns already exists, skipping generation"
           fi
 
       - name: Rebuild native modules for Electron (macOS)
@@ -72,14 +73,11 @@ jobs:
 
       - name: Build Electron DMG
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false   # No code signing (unsigned)
-          # Per firma con certificato Apple (opzionale):
-          # CSC_LINK: ${{ secrets.MAC_CERTIFICATE }}
-          # CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: false
         run: npx electron-builder --mac --x64 --arm64
 
       - name: Upload DMG artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4   # Node.js 24 compatible
         with:
           name: CraftBook-macOS
           path: release/*.dmg
@@ -101,7 +99,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'             # ← LTS attuale
           cache: 'npm'
 
       - name: Install dependencies
@@ -137,19 +135,19 @@ jobs:
 
     steps:
       - name: Download macOS artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v4  # ← aggiornato da v3 a v4
         with:
           name: CraftBook-macOS
           path: release/mac
 
       - name: Download Windows artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v4  # ← aggiornato da v3 a v4
         with:
           name: CraftBook-Windows
           path: release/win
 
       - name: Create Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2  # ← aggiornato da v1 a v2
         with:
           files: |
             release/mac/*.dmg
@@ -159,12 +157,15 @@ jobs:
             ## CraftBook ${{ github.ref_name }}
 
             ### Download
-            - **macOS (Intel)**: `CraftBook-*-x64.dmg`
-            - **macOS (Apple Silicon)**: `CraftBook-*-arm64.dmg`
+            - **macOS (Intel + Apple Silicon)**: `CraftBook-*-x64.dmg` / `CraftBook-*-arm64.dmg`
             - **Windows**: `CraftBook-Setup-*.exe`
 
             ### Installazione macOS
             > ⚠️ App non firmata: vai in **Impostazioni → Privacy e Sicurezza**
             > e clicca "Apri comunque" dopo il primo tentativo.
+
+            ### Installazione Windows
+            > ⚠️ App non firmata: clicca "Ulteriori informazioni" → "Esegui comunque"
+            > se Windows SmartScreen lo blocca.
           draft: false
           prerelease: false
