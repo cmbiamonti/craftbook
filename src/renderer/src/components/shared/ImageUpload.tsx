@@ -26,7 +26,7 @@ interface ImageUploadProps {
 const DEFAULT_LABELS: ImageUploadLabels = {
   mainPhoto:        'Foto Principale *',
   additionalPhotos: 'Foto Aggiuntive',
-  dragDrop:         'Trascina la foto principale o',
+  dragDrop:         'Seleziona la foto principale -',
   browse:           'sfoglia',
   formats:          'JPG, PNG, WEBP · max 10 MB',
   setMain:          'Imposta come principale',
