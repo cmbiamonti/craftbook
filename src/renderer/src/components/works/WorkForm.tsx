@@ -1,13 +1,14 @@
 import React, { useState } from 'react'
-import { Check, Save } from 'lucide-react'
-import { Work, WorkImage }    from '../../types'
+import { Check, Save }             from 'lucide-react'
+import { Work, WorkImage }         from '../../types'
 import { Input, Textarea, Select } from '../shared/Input'
-import { Button }              from '../shared/Button'
-import { TagInput }            from '../shared/TagInput'
-import { ImageUpload }         from '../shared/ImageUpload'
-import { useAppStore }         from '../../store/appStore'
-import { useTranslations }     from '../../i18n'
-import { clsx }                from 'clsx'
+import { Button }                  from '../shared/Button'
+import { TagInput }                from '../shared/TagInput'
+import { ImageUpload }             from '../shared/ImageUpload'
+import { useAppStore }             from '../../store/appStore'
+import { useT }                    from '../../i18n/useT'
+import type { Translations }       from '../../i18n'
+import { clsx }                    from 'clsx'
 
 const TABS = [
   'identity', 'materials', 'physical', 'photos', 'story',
@@ -28,20 +29,28 @@ export const WorkForm: React.FC<WorkFormProps> = ({
   onCancel,
   isEdit = false,
 }) => {
-  const { settings, allTags } = useAppStore()
-  const lang = settings?.language || 'it'
-  const t    = useTranslations(lang)
+  // ── i18n ────────────────────────────────────────────────────────────────────
+  const t    = useT()                                          // ← reactive hook
+  const lang = useAppStore(state => state.currentLang)        // ← reactive lang
 
+  // ── Store — only what we need ────────────────────────────────────────────────
+  // settings is NOT destructured here to avoid stale closure on lang change.
+  // We read profile/currency directly from the store selector.
+  const allTags     = useAppStore(state => state.allTags)
+  const profileName = useAppStore(state => state.settings?.profile?.name ?? '')
+  const currency    = useAppStore(state => state.settings?.currency ?? 'EUR')
+
+  // ── UI state ─────────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<TabKey>('identity')
   const [saving,    setSaving]    = useState(false)
   const [errors,    setErrors]    = useState<Record<string, string>>({})
 
-  // ── Form state ─────────────────────────────────────────────────────────────
+  // ── Form state ───────────────────────────────────────────────────────────────
   const [form, setForm] = useState<Partial<Work>>({
     title:                '',
     sku:                  '',
-    author:               settings?.profile?.name || '',
-    currency:             settings?.currency || 'EUR',
+    author:               profileName,      // ← from selector, not settings?.profile?.name
+    currency:             currency,         // ← from selector
     condition:            t.conditions[0],
     availability:         t.availability[0],
     quantity:             1,
@@ -50,11 +59,12 @@ export const WorkForm: React.FC<WorkFormProps> = ({
     status:               'available',
     ...initialWork,
   })
-  const [tags,              setTags]              = useState<string[]>(initialWork.tags      || [])
-  const [images,            setImages]            = useState<WorkImage[]>(initialWork.images || [])
-  const [provenanceEntries, setProvenanceEntries] = useState<any[]>(initialWork.provenance   || [])
 
-  // ── Completion counter ─────────────────────────────────────────────────────
+  const [tags,               setTags]              = useState<string[]>(initialWork.tags      || [])
+  const [images,             setImages]            = useState<WorkImage[]>(initialWork.images || [])
+  const [provenanceEntries,  setProvenanceEntries] = useState<any[]>(initialWork.provenance   || [])
+
+  // ── Tab completion ────────────────────────────────────────────────────────────
   const isTabComplete = (tab: TabKey): boolean => {
     switch (tab) {
       case 'identity':     return !!form.title
@@ -71,7 +81,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
   }
   const compiledSections = TABS.filter(isTabComplete).length
 
-  // ── Field helpers ──────────────────────────────────────────────────────────
+  // ── Field helpers ─────────────────────────────────────────────────────────────
   const setField = (key: keyof Work) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       let val: string | number | undefined
@@ -89,13 +99,13 @@ export const WorkForm: React.FC<WorkFormProps> = ({
   const setVal = (key: keyof Work, val: any) =>
     setForm(prev => ({ ...prev, [key]: val }))
 
-  // ── SKU generation ─────────────────────────────────────────────────────────
+  // ── SKU generation ────────────────────────────────────────────────────────────
   const generateSKU = async () => {
     const sku = await window.craftbook.works.generateSKU(form.category)
     setForm(prev => ({ ...prev, sku }))
   }
 
-  // ── Validation ─────────────────────────────────────────────────────────────
+  // ── Validation ────────────────────────────────────────────────────────────────
   const validate = (): boolean => {
     const errs: Record<string, string> = {}
     if (!form.title?.trim()) errs.title = t.form.s1.titleRequired
@@ -104,7 +114,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
     return true
   }
 
-  // ── Save ───────────────────────────────────────────────────────────────────
+  // ── Save ──────────────────────────────────────────────────────────────────────
   const handleSave = async () => {
     if (!validate()) return
     setSaving(true)
@@ -112,10 +122,10 @@ export const WorkForm: React.FC<WorkFormProps> = ({
     finally { setSaving(false) }
   }
 
-  // ── Select files ───────────────────────────────────────────────────────────
+  // ── File picker ───────────────────────────────────────────────────────────────
   const handleSelectFiles = () => window.craftbook.images.selectFiles()
 
-  // ── Option arrays ──────────────────────────────────────────────────────────
+  // ── Option arrays — rebuilt when t changes (lang switch) ─────────────────────
   const placeholder      = t.form.s1.selectPlaceholder
   const categoryOptions  = [{ value: '', label: placeholder }, ...t.categories.map(c => ({ value: c, label: c }))]
   const typeOptions      = [{ value: '', label: placeholder }, ...t.objectTypes.map(c => ({ value: c, label: c }))]
@@ -138,19 +148,17 @@ export const WorkForm: React.FC<WorkFormProps> = ({
     metadata:     t.form.tab.metadata,
   }
 
-  // Localised section counter prefix  e.g. "Sezione 1 di 10" / "Section 1 of 10"
+  // Section counter — localised
   const sectionOf = (n: number) =>
-    lang === 'it'
-      ? `Sezione ${n} di 10`
-      : `Section ${n} of 10`
+    lang === 'it' ? `Sezione ${n} di 10` : `Section ${n} of 10`
 
-  // ── Render ─────────────────────────────────────────────────────────────────
+  // ── Render ────────────────────────────────────────────────────────────────────
   return (
     <div
       className="rounded-2xl overflow-hidden"
       style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}
     >
-      {/* Header */}
+      {/* ── Header ──────────────────────────────────────────────────────── */}
       <div
         className="flex items-center justify-between px-6 py-4"
         style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-tertiary)' }}
@@ -163,7 +171,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
         </span>
       </div>
 
-      {/* Tabs */}
+      {/* ── Tabs ────────────────────────────────────────────────────────── */}
       <div className="flex gap-1 px-4 pt-4 overflow-x-auto scrollbar-hide flex-wrap">
         {TABS.map(tab => (
           <button
@@ -174,14 +182,10 @@ export const WorkForm: React.FC<WorkFormProps> = ({
             style={{
               background: activeTab === tab
                 ? 'var(--accent)'
-                : isTabComplete(tab)
-                  ? 'var(--bg-tertiary)'
-                  : 'transparent',
+                : isTabComplete(tab) ? 'var(--bg-tertiary)' : 'transparent',
               color: activeTab === tab
                 ? '#fff'
-                : isTabComplete(tab)
-                  ? 'var(--text-primary)'
-                  : 'var(--text-muted)',
+                : isTabComplete(tab) ? 'var(--text-primary)' : 'var(--text-muted)',
               border: isTabComplete(tab) && activeTab !== tab
                 ? '1px solid var(--border-subtle)'
                 : '1px solid transparent',
@@ -195,10 +199,10 @@ export const WorkForm: React.FC<WorkFormProps> = ({
         ))}
       </div>
 
-      {/* Content */}
+      {/* ── Tab content ─────────────────────────────────────────────────── */}
       <div className="p-6 min-h-[380px]">
 
-        {/* ── S1 Identity ───────────────────────────────────────────────── */}
+        {/* S1 — Identity */}
         {activeTab === 'identity' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -262,7 +266,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           </div>
         )}
 
-        {/* ── S2 Materials ──────────────────────────────────────────────── */}
+        {/* S2 — Materials */}
         {activeTab === 'materials' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -308,7 +312,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           </div>
         )}
 
-        {/* ── S3 Physical ───────────────────────────────────────────────── */}
+        {/* S3 — Physical */}
         {activeTab === 'physical' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -368,7 +372,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           </div>
         )}
 
-        {/* ── S4 Photos ─────────────────────────────────────────────────── */}
+        {/* S4 — Photos */}
         {activeTab === 'photos' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -379,7 +383,16 @@ export const WorkForm: React.FC<WorkFormProps> = ({
               onImagesChange={setImages}
               onSelectFiles={handleSelectFiles}
               maxImages={8}
-              label={t.form.s4.mainPhoto}
+              labels={{
+                mainPhoto:        t.form.s4.mainPhoto,
+                additionalPhotos: t.form.s4.additionalPhotos,
+                dragDrop:         t.form.s4.dragDrop,
+                browse:           t.form.s4.browse,
+                formats:          t.form.s4.formats,
+                setMain:          t.form.s4.setMain,
+                change:           t.form.s4.change,
+                remove:           t.form.s4.remove,
+              }}
             />
             <Input
               label={t.form.s4.photoNotes}
@@ -402,7 +415,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           </div>
         )}
 
-        {/* ── S5 Story ──────────────────────────────────────────────────── */}
+        {/* S5 — Story */}
         {activeTab === 'story' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -444,21 +457,17 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           </div>
         )}
 
-        {/* ── S6 Commercial ─────────────────────────────────────────────── */}
+        {/* S6 — Commercial */}
         {activeTab === 'commercial' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
               {sectionOf(6)} — {t.form.s6.title}
             </p>
-
-            {/* Price + Currency */}
             <div className="grid grid-cols-3 gap-4">
               <div className="col-span-2">
                 <Input
                   label={t.form.s6.price}
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="number" min="0" step="0.01"
                   value={form.price || ''}
                   onChange={setField('price')}
                   placeholder={t.form.s6.pricePlaceholder}
@@ -477,8 +486,6 @@ export const WorkForm: React.FC<WorkFormProps> = ({
                 onChange={setField('currency')}
               />
             </div>
-
-            {/* Availability + Quantity */}
             <div className="grid grid-cols-2 gap-4">
               <Select
                 label={t.form.s6.availability}
@@ -492,13 +499,11 @@ export const WorkForm: React.FC<WorkFormProps> = ({
               />
               <Input
                 label={t.form.s6.quantity}
-                type="number"
-                min="0"
+                type="number" min="0"
                 value={form.quantity || ''}
                 onChange={setField('quantity')}
               />
             </div>
-
             <Input
               label={t.form.s6.salesChannels}
               value={form.sales_channels || ''}
@@ -514,9 +519,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
             />
             <Input
               label={t.form.s6.shippingCostPct}
-              type="number"
-              min="0"
-              max="100"
+              type="number" min="0" max="100"
               value={form.shipping_cost_pct || ''}
               onChange={setField('shipping_cost_pct')}
               placeholder={t.form.s6.shippingCostPlaceholder}
@@ -524,7 +527,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           </div>
         )}
 
-        {/* ── S7 Authenticity ───────────────────────────────────────────── */}
+        {/* S7 — Authenticity */}
         {activeTab === 'authenticity' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -541,7 +544,8 @@ export const WorkForm: React.FC<WorkFormProps> = ({
                 onChange={e => setVal('certificate', e.target.checked ? 1 : 0)}
                 className="w-4 h-4 rounded accent-craft-500"
               />
-              <label htmlFor="certificate" className="text-sm cursor-pointer" style={{ color: 'var(--text-primary)' }}>
+              <label htmlFor="certificate" className="text-sm cursor-pointer"
+                     style={{ color: 'var(--text-primary)' }}>
                 {t.form.s7.certificate}
               </label>
             </div>
@@ -573,7 +577,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           </div>
         )}
 
-        {/* ── S8 Provenance ─────────────────────────────────────────────── */}
+        {/* S8 — Provenance */}
         {activeTab === 'provenance' && (
           <ProvenanceSection
             entries={provenanceEntries}
@@ -583,7 +587,7 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           />
         )}
 
-        {/* ── S9 Maintenance ────────────────────────────────────────────── */}
+        {/* S9 — Maintenance */}
         {activeTab === 'maintenance' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -619,14 +623,15 @@ export const WorkForm: React.FC<WorkFormProps> = ({
                 onChange={e => setVal('restoration_possible', e.target.checked ? 1 : 0)}
                 className="w-4 h-4 rounded accent-craft-500"
               />
-              <label htmlFor="restoration" className="text-sm cursor-pointer" style={{ color: 'var(--text-primary)' }}>
+              <label htmlFor="restoration" className="text-sm cursor-pointer"
+                     style={{ color: 'var(--text-primary)' }}>
                 {t.form.s9.restorationPossible}
               </label>
             </div>
           </div>
         )}
 
-        {/* ── S10 Metadata ──────────────────────────────────────────────── */}
+        {/* S10 — Metadata */}
         {activeTab === 'metadata' && (
           <div className="space-y-4">
             <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
@@ -662,12 +667,11 @@ export const WorkForm: React.FC<WorkFormProps> = ({
         )}
       </div>
 
-      {/* Footer navigation */}
+      {/* ── Footer navigation ────────────────────────────────────────────── */}
       <div
         className="flex items-center justify-between px-6 py-4 gap-4"
         style={{ borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-tertiary)' }}
       >
-        {/* Back / Cancel */}
         <Button
           variant="ghost"
           size="sm"
@@ -700,7 +704,6 @@ export const WorkForm: React.FC<WorkFormProps> = ({
           ))}
         </div>
 
-        {/* Save + Next */}
         <div className="flex items-center gap-2">
           {(isEdit || currentIndex === TABS.length - 1) && (
             <Button
@@ -729,10 +732,11 @@ export const WorkForm: React.FC<WorkFormProps> = ({
 }
 
 // ─── ProvenanceSection ────────────────────────────────────────────────────────
+// Type uses Translations directly — no dependency on useTranslations function
 interface ProvenanceSectionProps {
   entries:      any[]
   onChange:     (entries: any[]) => void
-  t:            ReturnType<typeof useTranslations>
+  t:            Translations              // ← corretto: tipo diretto, non ReturnType<typeof useTranslations>
   sectionLabel: string
 }
 
@@ -741,7 +745,7 @@ const ProvenanceSection: React.FC<ProvenanceSectionProps> = ({
 }) => {
   const [newEntry, setNewEntry] = useState({
     owner_name: '', event_type: 'exhibition', event_name: '',
-    location: '', date_from: '', date_to: '', notes: '',
+    location:   '', date_from:  '',           date_to:    '', notes: '',
   })
 
   const addEntry = () => {
@@ -749,7 +753,7 @@ const ProvenanceSection: React.FC<ProvenanceSectionProps> = ({
     onChange([...entries, { ...newEntry, id: Date.now() }])
     setNewEntry({
       owner_name: '', event_type: 'exhibition', event_name: '',
-      location: '', date_from: '', date_to: '', notes: '',
+      location:   '', date_from:  '',           date_to:    '', notes: '',
     })
   }
 
@@ -766,7 +770,6 @@ const ProvenanceSection: React.FC<ProvenanceSectionProps> = ({
         {sectionLabel} — {t.form.s8.title}
       </p>
 
-      {/* Existing entries */}
       {entries.map((entry, idx) => (
         <div
           key={entry.id || idx}
@@ -796,17 +799,19 @@ const ProvenanceSection: React.FC<ProvenanceSectionProps> = ({
             </button>
           </div>
           {entry.notes && (
-            <p className="text-xs mt-1" style={{ color: 'var(--text-faint)' }}>{entry.notes}</p>
+            <p className="text-xs mt-1" style={{ color: 'var(--text-faint)' }}>
+              {entry.notes}
+            </p>
           )}
         </div>
       ))}
 
-      {/* New entry form */}
       <div
         className="rounded-xl p-4 space-y-3 border-dashed border-2"
         style={{ background: 'var(--bg-primary)', borderColor: 'var(--border-subtle)' }}
       >
-        <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+        <p className="text-xs font-medium uppercase tracking-wider"
+           style={{ color: 'var(--text-muted)' }}>
           + {t.form.s8.addEntry}
         </p>
         <div className="grid grid-cols-2 gap-3">

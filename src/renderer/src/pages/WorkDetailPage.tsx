@@ -5,7 +5,7 @@ import { Work }                       from '../types'
 import { WorkDetailView }             from '../components/works/WorkDetail'
 import { Modal, ConfirmModal }        from '../components/shared/Modal'
 import { useAppStore }                from '../store/appStore'
-import { useTranslations }            from '../i18n'
+import { useT } from '../i18n/useT'
 import {
   exportWorkPDF,
   exportWorkPDFWithTemplate,
@@ -18,8 +18,9 @@ export const WorkDetailPage: React.FC = () => {
   const { id }       = useParams<{ id: string }>()
   const navigate     = useNavigate()
   const { settings } = useAppStore()
-  const lang         = settings?.language || 'it'
-  const t            = useTranslations(lang)
+  
+  const t    = useT()
+  const lang = useAppStore(state => state.currentLang)
 
   const [work,                setWork]                = useState<Work | null>(null)
   const [loading,             setLoading]             = useState(true)

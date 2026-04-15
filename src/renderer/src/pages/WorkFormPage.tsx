@@ -4,15 +4,15 @@ import { ArrowLeft }               from 'lucide-react'
 import { Work, WorkImage }         from '../types'
 import { WorkForm }                from '../components/works/WorkForm'
 import { useAppStore }             from '../store/appStore'
-import { useTranslations }         from '../i18n'
+import { useT } from '../i18n/useT'
 import toast                       from 'react-hot-toast'
 
 export const WorkFormPage: React.FC = () => {
   const { id }       = useParams<{ id: string }>()
   const navigate     = useNavigate()
   const { settings, loadWorks, loadStats } = useAppStore()
-  const lang = settings?.language || 'it'
-  const t    = useTranslations(lang)
+  const t    = useT()
+  const lang = useAppStore(state => state.currentLang)
 
   const isEdit = !!id && id !== 'new'
 

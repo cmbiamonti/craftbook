@@ -82,7 +82,7 @@ declare global {
 
 // ─── App ─────────────────────────────────────────────────────────────────────
 export const App: React.FC = () => {
-  const { loadSettings, loadTags } = useAppStore()
+  const { loadSettings, loadTags, currentLang } = useAppStore()
   const { init, resolved }         = useThemeStore()
 
   // 1. Inizializza tema (sincronizza CSS vars + listener sistema)

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react'
 import { Search, BookOpen, Trash2, Eye, ChevronDown, ChevronUp } from 'lucide-react'
 import { Work, Catalog, ArtisanProfile } from '../types'
 import { useAppStore }     from '../store/appStore'
-import { useTranslations } from '../i18n'
+import { useT } from '../i18n/useT'
 import { exportCatalogPDF } from '../utils/catalogExport'
 import { Button }          from '../components/shared/Button'
 import { Input }           from '../components/shared/Input'
@@ -13,8 +13,8 @@ const COVER_COLORS = ['#C97D3A', '#1c1917', '#2d4a3e', '#8b7355', '#4a3728', '#6
 
 export const CatalogBuilderPage: React.FC = () => {
   const { settings } = useAppStore()
-  const lang = settings?.language || 'it'
-  const t    = useTranslations(lang)
+ const t    = useT()
+  const lang = useAppStore(state => state.currentLang)
 
   const [allWorks,      setAllWorks]      = useState<Work[]>([])
   const [selectedIds,   setSelectedIds]   = useState<Set<number>>(new Set())

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Search, Filter, Grid, List, Plus, Download, Upload } from 'lucide-react'
 import { useAppStore }     from '../store/appStore'
 import { WorkCard }        from '../components/works/WorkCard'
-import { useTranslations } from '../i18n'
+import { useT } from '../i18n/useT'
 import { Work }            from '../types'
 import { clsx }            from 'clsx'
 
@@ -14,7 +14,8 @@ export const Archive: React.FC = () => {
     loadWorks, viewMode, setViewMode,
     filters, setFilters, allTags,
   } = useAppStore()
-  const t = useTranslations(settings?.language || 'it')
+  const t    = useT()
+  const lang = useAppStore(state => state.currentLang)
 
   const [searchInput,  setSearchInput]  = useState(filters.search || '')
   const [showFilters,  setShowFilters]  = useState(false)

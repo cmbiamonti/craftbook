@@ -1,35 +1,73 @@
 import React, { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate }       from 'react-router-dom'
 import { Plus, TrendingUp, Package, ShoppingBag, BookOpen } from 'lucide-react'
-import { useAppStore }    from '../store/appStore'
-import { WorkCard, AddWorkCard } from '../components/works/WorkCard'
-import { useTranslations } from '../i18n'
+import { useAppStore }               from '../store/appStore'
+import { WorkCard, AddWorkCard }      from '../components/works/WorkCard'
+import { useT }                      from '../i18n/useT'
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate()
-  const { works, stats, settings, loading, loadWorks, loadStats, setFilters } = useAppStore()
-  const t = useTranslations(settings?.language || 'it')
+  const t        = useT()
+  const lang     = useAppStore(state => state.currentLang)
 
+  // ── Store ──────────────────────────────────────────────────────────────────
+  const {
+    works,
+    stats,
+    settings,      // ← FIX: era mancante
+    loading,
+    loadWorks,
+    loadStats,
+    setFilters,
+  } = useAppStore()
+
+  // ── Bootstrap ──────────────────────────────────────────────────────────────
   useEffect(() => {
     loadWorks({ sortBy: 'created', sortDir: 'desc' })
     loadStats()
   }, [])
 
-  const recentWorks  = works.slice(0, 8)
-  const currentYear  = new Date().getFullYear()
+  // ── Derived ────────────────────────────────────────────────────────────────
+  const recentWorks = works.slice(0, 8)
+  const currentYear = new Date().getFullYear()
 
   const statCards = [
-    { label: t.dashboard.works,     value: stats?.total     || 0, icon: Package,     color: 'var(--text-primary)'   },
-    { label: t.dashboard.available, value: stats?.available || 0, icon: TrendingUp,  color: '#10b981'               },
-    { label: t.dashboard.sold,      value: stats?.sold      || 0, icon: ShoppingBag, color: 'var(--accent)'         },
-    { label: t.dashboard.catalogs,  value: stats?.catalogs  || 0, icon: BookOpen,    color: '#60a5fa'               },
+    {
+      label: t.dashboard.works,
+      value: stats?.total     || 0,
+      icon:  Package,
+      color: 'var(--text-primary)',
+    },
+    {
+      label: t.dashboard.available,
+      value: stats?.available || 0,
+      icon:  TrendingUp,
+      color: '#10b981',
+    },
+    {
+      label: t.dashboard.sold,
+      value: stats?.sold      || 0,
+      icon:  ShoppingBag,
+      color: 'var(--accent)',
+    },
+    {
+      label: t.dashboard.catalogs,
+      value: stats?.catalogs  || 0,
+      icon:  BookOpen,
+      color: '#60a5fa',
+    },
   ]
 
+  // ── Footer hint — localised ────────────────────────────────────────────────
+  const footerHint = lang === 'it'
+    ? 'Filtri rapidi per categoria · Click sulla card → scheda completa'
+    : 'Quick category filters · Click a card → full sheet'
+
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    /* ── page-root applica var(--bg-primary) ── */
     <div className="page-root p-6 max-w-6xl mx-auto">
 
-      {/* Header */}
+      {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1
@@ -39,23 +77,30 @@ export const Dashboard: React.FC = () => {
             {t.dashboard.title}
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-            {settings?.profile?.name || 'Artigiano'} · {currentYear}
+            {settings?.profile?.name || (lang === 'it' ? 'Artigiano' : 'Artisan')}
+            {' · '}
+            {currentYear}
           </p>
         </div>
+
         <button
           onClick={() => navigate('/works/new')}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium
-                     text-white transition-colors shadow-lg"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm
+                     font-medium text-white transition-colors shadow-lg"
           style={{ background: 'var(--accent)' }}
-          onMouseEnter={e => (e.currentTarget.style.background = 'var(--accent-hover)')}
-          onMouseLeave={e => (e.currentTarget.style.background = 'var(--accent)')}
+          onMouseEnter={e =>
+            (e.currentTarget.style.background = 'var(--accent-hover)')
+          }
+          onMouseLeave={e =>
+            (e.currentTarget.style.background = 'var(--accent)')
+          }
         >
           <Plus className="w-4 h-4" />
           {t.form.newWork}
         </button>
       </div>
 
-      {/* Stats */}
+      {/* ── Stat cards ─────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-4 gap-3 mb-8">
         {statCards.map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="cb-stat">
@@ -70,19 +115,23 @@ export const Dashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* Category quick filters */}
+      {/* ── Category quick filters ─────────────────────────────────────────── */}
       {stats?.categories && stats.categories.length > 0 && (
         <div className="flex gap-2 mb-6 flex-wrap">
+
+          {/* "All" button */}
           <button
-            onClick={() => { setFilters({ category: undefined }); loadWorks({ sortBy: 'created', sortDir: 'desc' }) }}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-            style={{
-              background:  'var(--accent)',
-              color:       '#fff',
+            onClick={() => {
+              setFilters({ category: undefined })
+              loadWorks({ sortBy: 'created', sortDir: 'desc' })
             }}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+            style={{ background: 'var(--accent)', color: '#fff' }}
           >
             {t.dashboard.allCategories}
           </button>
+
+          {/* Per-category buttons */}
           {stats.categories.map(cat => (
             <button
               key={cat.category}
@@ -92,9 +141,9 @@ export const Dashboard: React.FC = () => {
               }}
               className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
               style={{
-                background:  'var(--bg-card)',
-                border:      '1px solid var(--border-subtle)',
-                color:       'var(--text-secondary)',
+                background: 'var(--bg-card)',
+                border:     '1px solid var(--border-subtle)',
+                color:      'var(--text-secondary)',
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-medium)'
@@ -114,12 +163,13 @@ export const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Works grid */}
+      {/* ── Works grid ─────────────────────────────────────────────────────── */}
       <div>
         <h2 className="text-xs font-semibold uppercase tracking-wider mb-4 cb-label">
           {t.dashboard.recentWorks}
         </h2>
 
+        {/* Loading skeleton */}
         {loading ? (
           <div className="grid grid-cols-3 gap-4">
             {[...Array(6)].map((_, i) => (
@@ -130,6 +180,8 @@ export const Dashboard: React.FC = () => {
               />
             ))}
           </div>
+
+        /* Empty state */
         ) : works.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="text-6xl mb-4">🏺</div>
@@ -138,13 +190,16 @@ export const Dashboard: React.FC = () => {
             </p>
             <button
               onClick={() => navigate('/works/new')}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-white"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl
+                         text-sm font-medium text-white"
               style={{ background: 'var(--accent)' }}
             >
               <Plus className="w-4 h-4" />
               {t.form.newWork}
             </button>
           </div>
+
+        /* Grid */
         ) : (
           <div className="grid grid-cols-3 gap-4">
             {recentWorks.map(work => (
@@ -155,10 +210,13 @@ export const Dashboard: React.FC = () => {
         )}
       </div>
 
-      {/* Footer hint */}
+      {/* ── Footer hint ────────────────────────────────────────────────────── */}
       {works.length > 0 && (
-        <p className="text-xs mt-6 text-center" style={{ color: 'var(--text-faint)' }}>
-          Filtri rapidi per categoria · Click sulla card → scheda completa
+        <p
+          className="text-xs mt-6 text-center"
+          style={{ color: 'var(--text-faint)' }}
+        >
+          {footerHint}
         </p>
       )}
     </div>

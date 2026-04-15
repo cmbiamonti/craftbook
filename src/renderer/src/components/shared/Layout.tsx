@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { useAppStore }     from '../../store/appStore'
 import { useThemeStore }   from '../../store/themeStore'
-import { useTranslations } from '../../i18n'
+import { useT } from '../../i18n/useT'
 import { clsx }            from 'clsx'
 
 interface LayoutProps { children: React.ReactNode }
@@ -16,8 +16,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [collapsed, setCollapsed] = useState(false)
   const { settings, presentationMode, setPresentationMode } = useAppStore()
   const { resolved, toggle } = useThemeStore()
-  const lang = settings?.language || 'it'
-  const t    = useTranslations(lang)
+  const t    = useT()
+  const lang = useAppStore(state => state.currentLang)
 
   const navItems = [
     { to: '/dashboard', icon: LayoutDashboard, label: t.nav.dashboard },

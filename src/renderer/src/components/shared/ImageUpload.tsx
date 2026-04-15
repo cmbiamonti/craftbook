@@ -1,9 +1,10 @@
-import React, { useState, useRef } from 'react'
-import { Camera, X, Star, GripVertical, Plus, Check } from 'lucide-react'
+import React, { useState } from 'react'
+import { Camera, X, Star, GripVertical, Plus } from 'lucide-react'
 import { WorkImage } from '../../types'
 import { clsx } from 'clsx'
 
-interface ImageUploadLabels {
+// ─── Types ────────────────────────────────────────────────────────────────────
+export interface ImageUploadLabels {
   mainPhoto:        string
   additionalPhotos: string
   dragDrop:         string
@@ -15,67 +16,79 @@ interface ImageUploadLabels {
 }
 
 interface ImageUploadProps {
-  workId?:          number
-  images:           WorkImage[]
-  onImagesChange:   (images: WorkImage[]) => void
-  onSelectFiles:    () => Promise<string[]>
-  maxImages?:       number
-  labels?:          Partial<ImageUploadLabels>
+  workId?:        number
+  images:         WorkImage[]
+  onImagesChange: (images: WorkImage[]) => void
+  onSelectFiles:  () => Promise<string[]>
+  maxImages?:     number
+  labels?:        ImageUploadLabels
+  label?:         string   // legacy — ignored, use labels.mainPhoto
 }
 
+// ─── Default labels (Italian fallback) ───────────────────────────────────────
 const DEFAULT_LABELS: ImageUploadLabels = {
   mainPhoto:        'Foto Principale *',
   additionalPhotos: 'Foto Aggiuntive',
-  dragDrop:         'Seleziona la foto principale -',
+  dragDrop:         'Trascina qui la foto principale o',
   browse:           'sfoglia',
-  formats:          'JPG, PNG, WEBP · max 10 MB',
+  formats:          'JPG, PNG, WEBP · max 10 MB per foto',
   setMain:          'Imposta come principale',
   change:           'Cambia',
   remove:           'Rimuovi',
 }
 
+// ─── Component ────────────────────────────────────────────────────────────────
 export const ImageUpload: React.FC<ImageUploadProps> = ({
   workId,
   images,
   onImagesChange,
   onSelectFiles,
   maxImages = 8,
-  labels: labelsProp = {},
+  labels,
 }) => {
-  const L           = { ...DEFAULT_LABELS, ...labelsProp }
   const [dragOver,  setDragOver]  = useState(false)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dragOver2, setDragOver2] = useState<number | null>(null)
 
-  // ── Derived ───────────────────────────────────────────────────────────────
-  // Primary is the one explicitly marked, or first image if none marked
+  // ── Resolve labels — merge prop labels over defaults ─────────────────────
+  // This is the fix: L is always defined, falls back to DEFAULT_LABELS
+  const L: ImageUploadLabels = { ...DEFAULT_LABELS, ...labels }
+
+  // ── Derived state ─────────────────────────────────────────────────────────
+  // Primary: explicitly marked image, or first image if none marked
   const primaryIdx   = images.findIndex(i => i.is_primary === 1)
-  const primaryImage = primaryIdx >= 0 ? images[primaryIdx] : images[0] ?? null
-  const otherImages  = images.filter((_, i) =>
-    i !== (primaryIdx >= 0 ? primaryIdx : 0)
-  )
+  const effectivePrimaryIdx = primaryIdx >= 0 ? primaryIdx : (images.length > 0 ? 0 : -1)
+  const primaryImage = effectivePrimaryIdx >= 0 ? images[effectivePrimaryIdx] : null
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   /**
-   * Ensures exactly one image has is_primary=1.
-   * If primaryPath is given, that image becomes primary.
-   * Otherwise the first image becomes primary.
+   * Ensures exactly one image has is_primary = 1.
+   * Assigns primary to the image matching primaryPath,
+   * or to the first image if no path is given.
    */
   const normalizePrimary = (
-    imgs:        WorkImage[],
+    imgs:         WorkImage[],
     primaryPath?: string
   ): WorkImage[] => {
     if (imgs.length === 0) return imgs
-
     const targetPath = primaryPath ?? imgs[0].path
-
     return imgs.map(img => ({
       ...img,
       is_primary: img.path === targetPath ? 1 : 0,
     }))
   }
 
+  /** Image src — handles local paths, data URLs, http URLs */
+  const imgSrc = (img: WorkImage): string => {
+    if (!img.path) return ''
+    if (img.path.startsWith('data:') || img.path.startsWith('http')) {
+      return img.path
+    }
+    return `file://${img.path}`
+  }
+
+  // ── Handlers ──────────────────────────────────────────────────────────────
   const handleSelectMain = async () => {
     const files = await onSelectFiles()
     if (!files.length) return
@@ -91,10 +104,9 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
     if (images.length === 0) {
       onImagesChange([newImg])
     } else {
-      // Replace existing primary: keep old primary as secondary,
-      // insert new image at position 0
+      // Insert new image as primary, demote old primary to secondary
       const updated = normalizePrimary(
-        [newImg, ...images],
+        [newImg, ...images.map(i => ({ ...i, is_primary: 0 as 0 | 1 }))],
         files[0]
       )
       onImagesChange(updated.map((img, i) => ({ ...img, position: i })))
@@ -116,7 +128,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       caption:    '',
     }))
 
-    // Ensure primary is preserved
+    // Preserve existing primary
     const merged = normalizePrimary(
       [...images, ...newImgs],
       primaryImage?.path
@@ -130,10 +142,9 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       onImagesChange([])
       return
     }
-
     // If we removed the primary, assign primary to first remaining
-    const hadPrimary = images.find(i => i.path === pathToRemove)?.is_primary === 1
-    if (hadPrimary) {
+    const removedWasPrimary = images.find(i => i.path === pathToRemove)?.is_primary === 1
+    if (removedWasPrimary) {
       onImagesChange(normalizePrimary(filtered, filtered[0].path))
     } else {
       onImagesChange(filtered.map((img, i) => ({ ...img, position: i })))
@@ -144,7 +155,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
     onImagesChange(normalizePrimary(images, path))
   }
 
-  // ── Drag & drop reorder ───────────────────────────────────────────────────
+  // ── Drag & drop reorder ────────────────────────────────────────────────────
   const handleDragStart = (e: React.DragEvent, index: number) => {
     setDragIndex(index)
     e.dataTransfer.effectAllowed = 'move'
@@ -158,16 +169,14 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   const handleDrop = (e: React.DragEvent, dropIndex: number) => {
     e.preventDefault()
     setDragOver2(null)
-
     if (dragIndex === null || dragIndex === dropIndex) return
 
     const reordered = [...images]
     const [moved]   = reordered.splice(dragIndex, 1)
     reordered.splice(dropIndex, 0, moved)
 
-    // Renumber positions but preserve primary marker
-    const withPositions = reordered.map((img, i) => ({ ...img, position: i }))
-    onImagesChange(withPositions)
+    // Renumber positions, preserve primary marker
+    onImagesChange(reordered.map((img, i) => ({ ...img, position: i })))
     setDragIndex(null)
   }
 
@@ -176,29 +185,21 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
     setDragOver2(null)
   }
 
-  // ── Image src helper — handles both local paths and data URLs ─────────────
-  const imgSrc = (img: WorkImage): string => {
-    if (!img.path) return ''
-    // Already a data URL or http URL
-    if (img.path.startsWith('data:') || img.path.startsWith('http')) {
-      return img.path
-    }
-    // Local file path
-    return `file://${img.path}`
-  }
-
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="space-y-4">
 
-      {/* Main Photo */}
+      {/* ── Main Photo ──────────────────────────────────────────────────── */}
       <div>
-        <p className="text-xs font-semibold tracking-wider uppercase mb-2"
-           style={{ color: 'var(--text-muted)' }}>
+        <p
+          className="text-xs font-semibold tracking-wider uppercase mb-2"
+          style={{ color: 'var(--text-muted)' }}
+        >
           {L.mainPhoto}
         </p>
 
         {primaryImage ? (
+          /* Main photo preview */
           <div
             className="relative group rounded-xl overflow-hidden border-2"
             style={{ borderColor: 'var(--accent)' }}
@@ -207,15 +208,18 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
               src={imgSrc(primaryImage)}
               alt="Main"
               className="w-full h-52 object-cover"
-              style={{ imageOrientation: 'from-image' }}  // ← CSS EXIF fix
+              style={{ imageOrientation: 'from-image' }}
             />
 
-            {/* Overlay */}
-            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100
-                            transition-opacity flex items-center justify-center gap-3">
+            {/* Hover overlay */}
+            <div
+              className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100
+                         transition-opacity flex items-center justify-center gap-3"
+            >
               <button
                 onClick={handleSelectMain}
-                className="text-xs px-3 py-1.5 rounded-lg font-medium text-white transition-colors"
+                className="text-xs px-3 py-1.5 rounded-lg font-medium text-white
+                           transition-colors hover:opacity-90"
                 style={{ background: 'var(--bg-secondary)' }}
               >
                 {L.change}
@@ -231,15 +235,19 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
 
             {/* Primary badge */}
             <div className="absolute top-2 left-2">
-              <span className="flex items-center gap-1 text-white text-xs px-2 py-0.5 rounded-lg font-medium"
-                    style={{ background: 'var(--accent)' }}>
+              <span
+                className="flex items-center gap-1 text-white text-xs
+                           px-2 py-0.5 rounded-lg font-medium"
+                style={{ background: 'var(--accent)' }}
+              >
                 <Star className="w-3 h-3" />
-                {L.mainPhoto.replace(' *', '')}
+                {/* Strip trailing " *" if present */}
+                {L.mainPhoto.replace(/\s*\*$/, '')}
               </span>
             </div>
           </div>
         ) : (
-          /* Drop zone */
+          /* Drop zone — no image selected yet */
           <button
             onClick={handleSelectMain}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
@@ -247,15 +255,15 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
             onDrop={e => {
               e.preventDefault()
               setDragOver(false)
-              // Handle file drop from OS
+              // File drag from OS: not handled here, only button click
             }}
             className={clsx(
               'w-full h-44 border-2 border-dashed rounded-xl',
               'flex flex-col items-center justify-center gap-3',
-              'cursor-pointer transition-all duration-200'
+              'cursor-pointer transition-all duration-200 text-left'
             )}
             style={{
-              borderColor: dragOver ? 'var(--accent)' : 'var(--border-medium)',
+              borderColor: dragOver ? 'var(--accent)'        : 'var(--border-medium)',
               background:  dragOver ? 'var(--accent-subtle)' : 'var(--bg-tertiary)',
             }}
           >
@@ -263,11 +271,17 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
             <div className="text-center">
               <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
                 {L.dragDrop}{' '}
-                <span className="underline" style={{ color: 'var(--accent)' }}>
+                <span
+                  className="underline"
+                  style={{ color: 'var(--accent)' }}
+                >
                   {L.browse}
                 </span>
               </p>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-faint)' }}>
+              <p
+                className="text-xs mt-1"
+                style={{ color: 'var(--text-faint)' }}
+              >
                 {L.formats}
               </p>
             </div>
@@ -275,22 +289,29 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
         )}
       </div>
 
-      {/* Additional photos */}
+      {/* ── Additional Photos ────────────────────────────────────────────── */}
       <div>
-        <p className="text-xs font-semibold tracking-wider uppercase mb-2"
-           style={{ color: 'var(--text-muted)' }}>
+        <p
+          className="text-xs font-semibold tracking-wider uppercase mb-2"
+          style={{ color: 'var(--text-muted)' }}
+        >
           {L.additionalPhotos} (max {maxImages - 1})
         </p>
 
         <div className="grid grid-cols-4 gap-2">
-          {/* Show all images except primary in drag-reorder grid */}
+
+          {/* All images in drag-reorder grid */}
           {images.map((img, globalIdx) => {
-            const isPrimary = img.is_primary === 1 ||
-              (primaryIdx < 0 && globalIdx === 0)
+            const isPrimary =
+              img.is_primary === 1 ||
+              (effectivePrimaryIdx === globalIdx && primaryIdx < 0)
+
+            const isDragging  = dragIndex  === globalIdx
+            const isDragTarget = dragOver2 === globalIdx
 
             return (
               <div
-                key={img.path + globalIdx}
+                key={`${img.path}-${globalIdx}`}
                 draggable
                 onDragStart={e => handleDragStart(e, globalIdx)}
                 onDragOver={e  => handleDragOver(e, globalIdx)}
@@ -299,69 +320,83 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
                 className={clsx(
                   'relative group aspect-square rounded-xl overflow-hidden cursor-grab',
                   'transition-all duration-200',
-                  dragOver2 === globalIdx && 'ring-2 scale-95',
-                  dragIndex === globalIdx && 'opacity-40',
+                  isDragging   && 'opacity-40 scale-95',
+                  isDragTarget && 'scale-95',
                 )}
                 style={{
-                  border:    isPrimary
+                  border:     isPrimary
                     ? '2px solid var(--accent)'
                     : '1px solid var(--border-subtle)',
                   background: 'var(--bg-tertiary)',
-                  // @ts-ignore
-                  ringColor: 'var(--accent)',
+                  outline:    isDragTarget
+                    ? '2px solid var(--accent)'
+                    : 'none',
                 }}
               >
                 <img
                   src={imgSrc(img)}
                   alt={`Photo ${globalIdx + 1}`}
                   className="w-full h-full object-cover"
-                  style={{ imageOrientation: 'from-image' }}  // ← CSS EXIF fix
+                  style={{ imageOrientation: 'from-image' }}
                   draggable={false}
                 />
 
-                {/* Overlay buttons */}
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100
-                                transition-opacity flex flex-col items-center justify-center gap-1.5">
+                {/* Hover overlay */}
+                <div
+                  className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100
+                             transition-opacity flex flex-col items-center justify-center gap-1.5"
+                >
+                  {/* Set as primary — only for non-primary images */}
                   {!isPrimary && (
                     <button
                       onClick={() => handleSetPrimary(img.path)}
-                      className="flex items-center gap-1 text-white text-[10px] px-2 py-1
-                                 rounded-lg font-medium transition-colors"
+                      className="flex items-center gap-1 text-white text-[10px]
+                                 px-2 py-1 rounded-lg font-medium transition-colors
+                                 hover:opacity-90"
                       style={{ background: 'var(--accent)' }}
                       title={L.setMain}
                     >
                       <Star className="w-3 h-3" />
                     </button>
                   )}
+
+                  {/* Remove */}
                   <button
                     onClick={() => handleRemove(img.path)}
-                    className="flex items-center gap-1 text-white text-[10px] px-2 py-1
-                               rounded-lg font-medium bg-red-700 hover:bg-red-600 transition-colors"
+                    className="flex items-center gap-1 text-white text-[10px]
+                               px-2 py-1 rounded-lg font-medium
+                               bg-red-700 hover:bg-red-600 transition-colors"
                     title={L.remove}
                   >
                     <X className="w-3 h-3" />
                   </button>
                 </div>
 
-                {/* Primary indicator */}
+                {/* Primary star badge */}
                 {isPrimary && (
                   <div className="absolute top-1 left-1">
-                    <span className="flex items-center justify-center w-5 h-5 rounded-full text-white"
-                          style={{ background: 'var(--accent)' }}>
+                    <span
+                      className="flex items-center justify-center
+                                 w-5 h-5 rounded-full text-white"
+                      style={{ background: 'var(--accent)' }}
+                    >
                       <Star className="w-3 h-3" />
                     </span>
                   </div>
                 )}
 
-                {/* Drag handle */}
-                <div className="absolute bottom-1 right-1 opacity-0 group-hover:opacity-60 transition-opacity">
+                {/* Drag handle hint */}
+                <div
+                  className="absolute bottom-1 right-1 opacity-0
+                             group-hover:opacity-60 transition-opacity pointer-events-none"
+                >
                   <GripVertical className="w-3 h-3 text-white" />
                 </div>
               </div>
             )
           })}
 
-          {/* Add button */}
+          {/* Add more button */}
           {images.length < maxImages && (
             <button
               onClick={handleSelectAdditional}
@@ -372,17 +407,24 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
                 background:  'var(--bg-tertiary)',
               }}
               onMouseEnter={e => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent)'
-                ;(e.currentTarget as HTMLElement).style.background  = 'var(--accent-subtle)'
+                const el = e.currentTarget as HTMLElement
+                el.style.borderColor = 'var(--accent)'
+                el.style.background  = 'var(--accent-subtle)'
               }}
               onMouseLeave={e => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-medium)'
-                ;(e.currentTarget as HTMLElement).style.background  = 'var(--bg-tertiary)'
+                const el = e.currentTarget as HTMLElement
+                el.style.borderColor = 'var(--border-medium)'
+                el.style.background  = 'var(--bg-tertiary)'
               }}
+              title={L.additionalPhotos}
             >
-              <Plus className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
+              <Plus
+                className="w-5 h-5"
+                style={{ color: 'var(--text-muted)' }}
+              />
             </button>
           )}
+
         </div>
       </div>
     </div>

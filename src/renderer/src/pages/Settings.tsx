@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { useAppStore }     from '../store/appStore'
 import { useThemeStore }   from '../store/themeStore'
-import { useTranslations } from '../i18n'
+import { useT } from '../i18n/useT'
 import { ArtisanProfile }  from '../types'
 import { Input, Textarea } from '../components/shared/Input'
 import { Button }          from '../components/shared/Button'
@@ -95,10 +95,10 @@ const ThemePreview: React.FC<{ lang: 'it' | 'en' }> = ({ lang }) => (
 
 // ─── Settings page ────────────────────────────────────────────────────────────
 export const Settings: React.FC = () => {
-  const { settings, loadSettings, saveSettings } = useAppStore()
+  const { settings, loadSettings, saveSettings, setCurrentLang } = useAppStore()
   const { mode: themeMode, resolved, setMode: setThemeMode } = useThemeStore()
-  const lang = settings?.language || 'it'
-  const t    = useTranslations(lang)
+  const t    = useT()
+  const lang = useAppStore(state => state.currentLang)
 
   const [activeSection, setActiveSection] = useState<SettingsSection>('profile')
   const [profile, setProfile] = useState<ArtisanProfile>({
@@ -235,8 +235,17 @@ export const Settings: React.FC = () => {
   }
 
   const handleLanguageChange = async (newLang: 'it' | 'en') => {
-    setLanguage(newLang)
-    if (settings) await saveSettings({ ...settings, language: newLang })
+    setLanguage(newLang)  // state locale del componente
+
+    // 1. Aggiorna currentLang nello store → triggera re-render globale
+    setCurrentLang(newLang)
+
+    // 2. Persiste nel DB
+    if (settings) {
+      await saveSettings({ ...settings, language: newLang })
+    }
+
+    // Toast nella nuova lingua (già applicata grazie a setCurrentLang)
     toast.success(newLang === 'it' ? 'Lingua: Italiano' : 'Language: English')
   }
 

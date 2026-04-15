@@ -3,11 +3,11 @@ import {
   ChevronDown, ChevronUp,
   Printer, Pencil, Trash2, QrCode, Download,
 } from 'lucide-react'
-import { Work }            from '../../types'
-import { Badge }           from '../shared/Badge'
-import { clsx }            from 'clsx'
-import { useAppStore }     from '../../store/appStore'
-import { useTranslations } from '../../i18n'
+import { Work }        from '../../types'
+import { Badge }       from '../shared/Badge'
+import { clsx }        from 'clsx'
+import { useAppStore } from '../../store/appStore'
+import { useT }        from '../../i18n/useT'   // ← useT invece di useTranslations
 
 // ─── AccordionSection ─────────────────────────────────────────────────────────
 interface AccordionSectionProps {
@@ -30,9 +30,7 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
       <button
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between px-4 py-3 text-left transition-colors"
-        style={{
-          background: 'var(--bg-tertiary)',
-        }}
+        style={{ background: 'var(--bg-tertiary)' }}
         onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-secondary)')}
         onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-tertiary)')}
       >
@@ -49,10 +47,7 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
         }
       </button>
       {open && (
-        <div
-          className="px-4 py-4"
-          style={{ background: 'var(--bg-primary)' }}
-        >
+        <div className="px-4 py-4" style={{ background: 'var(--bg-primary)' }}>
           {children}
         </div>
       )}
@@ -62,7 +57,7 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
 
 // ─── DetailRow ────────────────────────────────────────────────────────────────
 interface DetailRowProps {
-  label: string
+  label:  string
   value?: string | number | null
   wide?:  boolean
 }
@@ -90,59 +85,62 @@ interface WorkDetailViewProps {
 export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
   work, onEdit, onDelete, onPrint, onExportPDF, onShowQR,
 }) => {
-  const { settings } = useAppStore()
-  const lang = settings?.language || 'it'
-  const t    = useTranslations(lang)
+  // ── useT() legge currentLang dallo store — reattivo al cambio lingua ────
+  const t    = useT()
+  const lang = useAppStore(state => state.currentLang)   // 'it' | 'en'
 
   const primaryImage = work.images?.find(i => i.is_primary === 1) || work.images?.[0]
   const otherImages  = work.images?.filter(i => i !== primaryImage) || []
 
   const availBadgeVariant = (): 'craft' | 'danger' | 'success' => {
     const a = work.availability || ''
-    if (a.includes('unico') || a.includes('kind')) return 'craft'
-    if (a.includes('Venduto') || a.includes('Sold')) return 'danger'
+    if (a.includes('unico') || a.includes('kind'))       return 'craft'
+    if (a.includes('Venduto') || a.includes('Sold'))     return 'danger'
     return 'success'
   }
 
-  // Localised inline labels — fields not already in t.detail.fields
+  // ── Inline labels not in t.detail.fields ─────────────────────────────────
+  // These react to lang changes because lang comes from currentLang atom
   const lbl = {
-    technique:          lang === 'it' ? 'Tecnica'               : 'Technique',
-    materials:          lang === 'it' ? 'Materiali'             : 'Materials',
-    colors:             lang === 'it' ? 'Colori'                : 'Colors',
-    workTime:           lang === 'it' ? 'Tempo lavorazione'     : 'Work time',
-    workTimeUnit:       lang === 'it' ? 'ore'                   : 'h',
-    productionProcess:  lang === 'it' ? 'Processo produttivo'   : 'Production process',
-    description:        lang === 'it' ? 'Descrizione'           : 'Description',
-    inspiration:        lang === 'it' ? 'Ispirazione'           : 'Inspiration',
-    craftTradition:     lang === 'it' ? 'Tradizione artigianale': 'Craft tradition',
-    awards:             lang === 'it' ? 'Premi / Riconoscimenti': 'Awards / Recognition',
-    salesChannels:      lang === 'it' ? 'Canali vendita'        : 'Sales channels',
-    shippingNotes:      lang === 'it' ? 'Note spedizione'       : 'Shipping notes',
-    certificate:        lang === 'it' ? 'Certificato'           : 'Certificate',
-    certificateYes:     lang === 'it' ? '✓ Presente'            : '✓ Present',
-    signature:          lang === 'it' ? 'Firma'                 : 'Signature',
-    serialNo:           lang === 'it' ? 'N° serie'              : 'Serial no.',
-    edition:            lang === 'it' ? 'Edizione'              : 'Edition',
-    careInstructions:   lang === 'it' ? 'Istruzioni cura'       : 'Care instructions',
-    materialSensitivity:lang === 'it' ? 'Sensibilità materiali' : 'Material sensitivity',
-    cleaning:           lang === 'it' ? 'Pulizia'               : 'Cleaning',
-    restoration:        lang === 'it' ? 'Restauro possibile'    : 'Restoration possible',
-    restorationYes:     lang === 'it' ? '✓ Sì'                  : '✓ Yes',
-    restorationNo:      lang === 'it' ? '✗ No'                  : '✗ No',
-    style:              lang === 'it' ? 'Stile'                 : 'Style',
-    geoArea:            lang === 'it' ? 'Area geografica'       : 'Geographic area',
-    periodCollection:   lang === 'it' ? 'Periodo / Collezione'  : 'Period / Collection',
+    technique:           lang === 'it' ? 'Tecnica'                : 'Technique',
+    materials:           lang === 'it' ? 'Materiali'              : 'Materials',
+    colors:              lang === 'it' ? 'Colori'                 : 'Colors',
+    workTime:            lang === 'it' ? 'Tempo lavorazione'      : 'Work time',
+    workTimeUnit:        lang === 'it' ? 'ore'                    : 'h',
+    productionProcess:   lang === 'it' ? 'Processo produttivo'    : 'Production process',
+    description:         lang === 'it' ? 'Descrizione'            : 'Description',
+    inspiration:         lang === 'it' ? 'Ispirazione'            : 'Inspiration',
+    craftTradition:      lang === 'it' ? 'Tradizione artigianale' : 'Craft tradition',
+    awards:              lang === 'it' ? 'Premi / Riconoscimenti' : 'Awards / Recognition',
+    salesChannels:       lang === 'it' ? 'Canali vendita'         : 'Sales channels',
+    shippingNotes:       lang === 'it' ? 'Note spedizione'        : 'Shipping notes',
+    certificate:         lang === 'it' ? 'Certificato'            : 'Certificate',
+    certificateYes:      lang === 'it' ? '✓ Presente'             : '✓ Present',
+    signature:           lang === 'it' ? 'Firma'                  : 'Signature',
+    serialNo:            lang === 'it' ? 'N° serie'               : 'Serial no.',
+    edition:             lang === 'it' ? 'Edizione'               : 'Edition',
+    careInstructions:    lang === 'it' ? 'Istruzioni cura'        : 'Care instructions',
+    materialSensitivity: lang === 'it' ? 'Sensibilità materiali'  : 'Material sensitivity',
+    cleaning:            lang === 'it' ? 'Pulizia'                : 'Cleaning',
+    restoration:         lang === 'it' ? 'Restauro possibile'     : 'Restoration possible',
+    restorationYes:      lang === 'it' ? '✓ Sì'                   : '✓ Yes',
+    restorationNo:       lang === 'it' ? '✗ No'                   : '✗ No',
+    style:               lang === 'it' ? 'Stile'                  : 'Style',
+    geoArea:             lang === 'it' ? 'Area geografica'        : 'Geographic area',
+    periodCollection:    lang === 'it' ? 'Periodo / Collezione'   : 'Period / Collection',
+    detailAlt:           lang === 'it' ? 'Dettaglio'              : 'Detail',
   }
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
 
-      {/* ── Header card ────────────────────────────────────────────────── */}
+      {/* ── Header card ──────────────────────────────────────────────── */}
       <div
         className="rounded-2xl overflow-hidden"
         style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}
       >
         <div className="flex gap-4 p-4">
+
           {/* Thumbnail */}
           <div
             className="w-24 h-24 rounded-xl overflow-hidden flex-shrink-0"
@@ -162,7 +160,9 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
           {/* Info */}
           <div className="flex-1 min-w-0">
             {work.sku && (
-              <p className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>{work.sku}</p>
+              <p className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
+                {work.sku}
+              </p>
             )}
             <h2
               className="text-xl font-serif font-semibold mt-0.5 leading-tight"
@@ -188,8 +188,7 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
         <div className="flex gap-2 px-4 pb-4 flex-wrap">
           <button
             onClick={onPrint}
-            className="flex items-center gap-1.5 text-sm px-4 py-2 rounded-xl
-                       font-medium text-white transition-colors"
+            className="flex items-center gap-1.5 text-sm px-4 py-2 rounded-xl font-medium text-white transition-all"
             style={{ background: 'var(--accent)' }}
             onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
             onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
@@ -201,10 +200,7 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
           <button
             onClick={onEdit}
             className="flex items-center gap-1.5 text-sm px-4 py-2 rounded-xl transition-colors"
-            style={{
-              border: '1px solid var(--border-medium)',
-              color:  'var(--text-secondary)',
-            }}
+            style={{ border: '1px solid var(--border-medium)', color: 'var(--text-secondary)' }}
             onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
             onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-secondary)')}
           >
@@ -247,7 +243,7 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
         </div>
       </div>
 
-      {/* ── Gallery ────────────────────────────────────────────────────── */}
+      {/* ── Gallery ──────────────────────────────────────────────────── */}
       {otherImages.length > 0 && (
         <div className="grid grid-cols-4 gap-2">
           {otherImages.map((img, i) => (
@@ -258,7 +254,7 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
             >
               <img
                 src={`file://${img.path}`}
-                alt={`${lang === 'it' ? 'Dettaglio' : 'Detail'} ${i + 1}`}
+                alt={`${lbl.detailAlt} ${i + 1}`}
                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
               />
             </div>
@@ -266,29 +262,27 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
         </div>
       )}
 
-      {/* ── Accordion sections ─────────────────────────────────────────── */}
+      {/* ── Accordion sections ────────────────────────────────────────── */}
 
       {/* Identity & Physical */}
       <AccordionSection title={t.detail.sections.identity} icon="🏺" defaultOpen={true}>
         <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-          <DetailRow label={t.detail.fields.category} value={work.category} />
-          <DetailRow label={lbl.technique}   value={work.technique} />
+          <DetailRow label={t.detail.fields.category}   value={work.category} />
+          <DetailRow label={lbl.technique}              value={work.technique} />
           <DetailRow
             label={t.detail.fields.dimensions}
-            value={
-              (() => {
-                const dims = [work.height_cm, work.width_cm, work.depth_cm].filter(Boolean)
-                return dims.length ? dims.join(' × ') + ' cm' : null
-              })()
-            }
+            value={(() => {
+              const dims = [work.height_cm, work.width_cm, work.depth_cm].filter(Boolean)
+              return dims.length ? dims.join(' × ') + ' cm' : null
+            })()}
           />
           <DetailRow
             label={t.detail.fields.weight}
             value={work.weight_kg ? `${work.weight_kg} kg` : null}
           />
-          <DetailRow label={t.detail.fields.condition} value={work.condition} />
-          <DetailRow label={lbl.materials}   value={work.materials} />
-          <DetailRow label={lbl.colors}      value={work.colors} />
+          <DetailRow label={t.detail.fields.condition}  value={work.condition} />
+          <DetailRow label={lbl.materials}              value={work.materials} />
+          <DetailRow label={lbl.colors}                 value={work.colors} />
           <DetailRow
             label={lbl.workTime}
             value={work.work_time_hours
@@ -298,7 +292,11 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
           />
           {work.production_process && (
             <div className="col-span-2">
-              <DetailRow label={lbl.productionProcess} value={work.production_process} wide />
+              <DetailRow
+                label={lbl.productionProcess}
+                value={work.production_process}
+                wide
+              />
             </div>
           )}
         </div>
@@ -309,7 +307,9 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
         <div className="space-y-3">
           {work.narrative_description && (
             <div>
-              <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>{lbl.description}</p>
+              <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                {lbl.description}
+              </p>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                 {work.narrative_description}
               </p>
@@ -317,20 +317,32 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
           )}
           {work.inspiration && (
             <div>
-              <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>{lbl.inspiration}</p>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{work.inspiration}</p>
+              <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                {lbl.inspiration}
+              </p>
+              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                {work.inspiration}
+              </p>
             </div>
           )}
           {work.craft_tradition && (
             <div>
-              <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>{lbl.craftTradition}</p>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{work.craft_tradition}</p>
+              <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                {lbl.craftTradition}
+              </p>
+              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                {work.craft_tradition}
+              </p>
             </div>
           )}
           {work.awards && (
             <div>
-              <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>{lbl.awards}</p>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{work.awards}</p>
+              <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                {lbl.awards}
+              </p>
+              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                {work.awards}
+              </p>
             </div>
           )}
         </div>
@@ -367,13 +379,13 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
       <AccordionSection title={t.detail.sections.maintenance} icon="🔧">
         <div className="space-y-3">
           {work.care_instructions && (
-            <DetailRow label={lbl.careInstructions}    value={work.care_instructions} />
+            <DetailRow label={lbl.careInstructions}     value={work.care_instructions} />
           )}
           {work.material_sensitivity && (
-            <DetailRow label={lbl.materialSensitivity} value={work.material_sensitivity} />
+            <DetailRow label={lbl.materialSensitivity}  value={work.material_sensitivity} />
           )}
           {work.cleaning_method && (
-            <DetailRow label={lbl.cleaning}            value={work.cleaning_method} />
+            <DetailRow label={lbl.cleaning}             value={work.cleaning_method} />
           )}
           {work.restoration_possible != null && (
             <DetailRow
@@ -392,7 +404,10 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
               <div
                 key={i}
                 className="rounded-xl p-3"
-                style={{ border: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)' }}
+                style={{
+                  border:     '1px solid var(--border-subtle)',
+                  background: 'var(--bg-secondary)',
+                }}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
@@ -400,14 +415,19 @@ export const WorkDetailView: React.FC<WorkDetailViewProps> = ({
                   </span>
                   <Badge variant="default" size="sm">{p.event_type}</Badge>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                <div
+                  className="grid grid-cols-2 gap-2 text-xs"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   {p.location  && <span>📍 {p.location}</span>}
                   {p.date_from && (
                     <span>📅 {p.date_from}{p.date_to ? ` → ${p.date_to}` : ''}</span>
                   )}
                 </div>
                 {p.notes && (
-                  <p className="text-xs mt-1" style={{ color: 'var(--text-faint)' }}>{p.notes}</p>
+                  <p className="text-xs mt-1" style={{ color: 'var(--text-faint)' }}>
+                    {p.notes}
+                  </p>
                 )}
               </div>
             ))}

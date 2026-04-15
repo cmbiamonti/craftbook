@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Work } from '../types'
 import { useAppStore }     from '../store/appStore'
-import { useTranslations } from '../i18n'
+import { useT } from '../i18n/useT'
 
 interface PresentationModeProps {
   works:       Work[]
@@ -20,8 +20,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0)
   const [playing, setPlaying]           = useState(autoPlay)
   const { settings }                    = useAppStore()
-  const lang = settings?.language || 'it'
-  const t    = useTranslations(lang)
+  const t    = useT()
+  const lang = useAppStore(state => state.currentLang)
 
   // ── Localised strings ───────────────────────────────────────────────────
   const labels = {
